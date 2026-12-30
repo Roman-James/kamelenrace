@@ -1,157 +1,230 @@
-import { KLEUREN, RANG, VAKKEN, nieuweRace, draai, uitslag } from './spel.js';
+import { KLEUREN, STANDAARD, nieuweRace, draai, uitslag } from './spel.js';
 import * as beeld from './beeld.js';
+import * as pix from './pixel.js';
 import * as geluid from './geluid.js';
-const { speel } = geluid;
+const { speel } = geluid, { schrijf, knop, groter, tekst, symbool } = pix;
 const $ = id => document.getElementById(id);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
-const wacht = ms => new Promise(r => setTimeout(r, ms));
-const teken = s => { const t = document.createElement('template'); t.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><path fill="${beeld.INKT[s]}" d="${beeld.VORM[s]}"/></svg>`; return t.content.firstChild; };
+const DONKER = '#2a0a08', INKT = { font: 'VT323', plat: DONKER };
 
 // ---- toestand, blijft bewaard als iemand per ongeluk ververst
-let st = { fase: 'inzet', spelers: [], race: null };
-try { const o = JSON.parse(localStorage.getItem('kamelen')); if (o && Array.isArray(o.spelers)) st = o; } catch {}
+const OPTIES = { ...STANDAARD, tempo: 'normaal', auto: false };
+let st = { fase: 'start', spelers: [], race: null };
+try { const o = JSON.parse(localStorage.getItem('kamelen')); if (o && Array.isArray(o.spelers)) st = o; } catch { /* onleesbaar: gewoon opnieuw beginnen */ }
+st.opties = { ...OPTIES, ...st.opties };
+if (st.race && !st.race.vakken) Object.assign(st.race, { vakken: 10, maal: 2 });
 const bewaar = () => localStorage.setItem('kamelen', JSON.stringify(st));
+const tempo = () => ({ rustig: 1.4, normaal: 1, snel: .55 })[st.opties.tempo] || 1;
+const wacht = ms => new Promise(r => setTimeout(r, ms * tempo()));
 
 function schaal() {
   const s = Math.min(innerWidth / 1920, innerHeight / 1080);
   $('kraam').style.transform = `translate(${(innerWidth - 1920 * s) / 2}px,${(innerHeight - 1080 * s) / 2}px) scale(${s})`;
 }
 addEventListener('resize', schaal); schaal();
+function fase(f) { st.fase = f; document.body.className = 'fase-' + f; bewaar(); lijst(); if (f === 'start') begin(); }
+const slok = n => `${n} ${n === 1 ? 'slok' : 'slokken'}`;
 
-function fase(f) { st.fase = f; document.body.className = 'fase-' + f; bewaar(); lijst(); }
+// naam die in de ruimte past
+function naamDoek(naam, breed, groot, px = 13) {
+  const maak = t => groot ? tekst(t, px, { font: 'Verdana', plat: DONKER }) : tekst(t, 16, INKT);
+  let t = naam, d = maak(t); while (d.width > breed && t.length > 1) { t = t.slice(0, -1); d = maak(t.trimEnd() + '…'); } return groter(d);
+}
+
+// ---- startpagina
+function begin() {
+  beeld.zetDemo(st.opties.vakken, st.opties.straf);
+  const n = $('beginknoppen'); n.textContent = '';
+  const erbij = (t, o, f) => { const b = el('button'); knop(b, t, o); b.onclick = () => { speel.klik(); f(); }; n.append(b); return b; };
+  if (st.race && st.race.winnaar === null) erbij('Verder spelen', { w: 250, h: 72, px: 25 }, hervat);
+  erbij(st.race && st.race.winnaar === null ? 'Nieuw spel' : 'Spelen', { w: 230, h: 72, px: 28, kleur: 1 }, naarInzet);
+  erbij('Opties', { w: 160, h: 56, px: 20, kleur: 0 }, () => open('opties'));
+  erbij('Uitleg', { w: 160, h: 56, px: 20, kleur: 0 }, () => open('uitleg'));
+}
+function naarInzet() { stopRace(); st.race = null; $('roep').textContent = ''; beeld.zetRace(null, st.opties.vakken, st.opties.straf); fase('inzet'); meld(st.spelers.length ? 'Zelfde inzetten? Start meteen, of klik op een naam.' : ''); $('naam').focus(); }
+function hervat() { toonRace(); fase('race'); zeg('Verder waar we waren!'); planAuto(1400); }
 
 // ---- inzetten
 let keuze = null;
-KLEUREN.forEach((naam, s) => {
-  const b = el('button', 'keus'); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', 'false');
-  const i = el('img'); i.src = `img/groot${s}.png`; i.alt = '';
-  const l = el('b'); l.append(teken(s), naam); b.append(i, l);
-  b.onclick = () => { speel.klik(); kies(s); if ($('naam').value.trim() === '') $('naam').focus(); };
-  $('kiezer').append(b);
-});
-function kies(s) { keuze = s; [...$('kiezer').children].forEach((b, i) => b.setAttribute('aria-checked', i === s)); }
+function maakKiezer() {
+  KLEUREN.forEach((naam, s) => {
+    const b = el('button', 'keus'); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', 'false');
+    const i = el('img'); i.src = `img/groot${s}.png`; i.alt = '';
+    const l = el('b'); pix.balk(l, 142, 26, 'wit'); schrijf(l, naam, 17, { verloop: 'd' + s, bol: 1, glans: .3, rand: 0, diep: 0, marge: 2 }); b.append(i, l);
+    b.onclick = () => { speel.klik(); kies(s); if (!$('naam').value.trim()) $('naam').focus(); };
+    $('kiezer').append(b);
+  });
+}
+function kies(s) { keuze = s; $('kiezer').className = s === null ? '' : 'iemand'; [...$('kiezer').children].forEach((b, i) => b.setAttribute('aria-checked', i === s)); }
+function meld(t) { const m = $('melding'); if (!t) { m.textContent = ''; return; } schrijf(m, t, 16, { font: 'VT323', plat: '#ffe066' }); const c = m.querySelector('canvas'); const f = Math.min(1.5, 800 / parseFloat(c.style.width)); c.style.width = parseFloat(c.style.width) * f + 'px'; c.style.height = parseFloat(c.style.height) * f + 'px'; }
 const slokken = () => Math.max(1, Math.min(99, parseInt($('slokken').value, 10) || 1));
 $('min').onclick = () => { speel.klik(); $('slokken').value = Math.max(1, slokken() - 1); };
 $('plus').onclick = () => { speel.klik(); $('slokken').value = Math.min(99, slokken() + 1); };
 $('slokken').onblur = () => { $('slokken').value = slokken(); };
-const slok = n => `${n} ${n === 1 ? 'slok' : 'slokken'}`;
 $('formulier').onsubmit = e => {
   e.preventDefault();
   const naam = $('naam').value.trim().replace(/\s+/g, ' ');
-  if (!naam) { $('melding').textContent = 'Typ eerst een naam.'; $('naam').focus(); return; }
-  if (keuze === null) { $('melding').textContent = `Kies nog een kameel voor ${naam}.`; return; }
+  if (!naam) { meld('Typ eerst een naam.'); $('naam').focus(); return; }
+  if (keuze === null) { meld(`Kies nog een kameel voor ${naam}.`); return; }
   const oud = st.spelers.find(p => p.naam.toLowerCase() === naam.toLowerCase());
-  if (!oud && st.spelers.length >= 24) { $('melding').textContent = 'Het bord is vol, er passen 24 spelers op.'; return; }
+  if (!oud && st.spelers.length >= 24) { meld('Het bord is vol, er passen 24 spelers op.'); return; }
   const nieuw = { naam, s: keuze, n: slokken() };
   if (oud) Object.assign(oud, nieuw); else st.spelers.push(nieuw);
-  $('melding').textContent = `${naam}: ${slok(nieuw.n)} op ${KLEUREN[keuze]}.`;
-  speel.munt(); bewaar(); lijst();
+  meld(`${naam}: ${slok(nieuw.n)} op ${KLEUREN[keuze]}.`); speel.munt(); bewaar(); lijst();
   $('naam').value = ''; $('slokken').value = 2; kies(null); $('naam').focus();
 };
+const plek = v => !v ? 'start' : v >= st.race.vakken ? 'finish' : `vak ${v}`;
 function lijst() {
-  const vak = $('lijst'); vak.textContent = '';
-  const inzet = st.fase === 'inzet', leeg = KLEUREN.filter((_, s) => !st.spelers.some(p => p.s === s)).length;
-  const ruimte = (inzet ? 730 : 915) - 4 * (38 + 18) - leeg * 34;
-  vak.style.setProperty('--kop', '38px');
-  vak.style.setProperty('--rij', Math.min(50, Math.floor(ruimte / Math.max(1, st.spelers.length))) + 'px');
-  KLEUREN.forEach((naam, s) => {
-    const g = el('div', 'groep k' + s), h = el('h3'), ps = st.spelers.filter(p => p.s === s);
-    h.append(teken(s), naam); if (st.race && !inzet) h.append(el('em', '', st.race.toon?.[s] ?? '')); g.append(h);
-    if (!ps.length) g.append(el('div', 'leeg', 'Nog niemand'));
-    for (const p of ps) {
-      const r = el('div', 'speler'), n = el('button', 'n', p.naam); n.type = 'button'; n.disabled = !inzet; n.title = inzet ? 'Inzet aanpassen' : '';
-      n.onclick = () => { $('naam').value = p.naam; $('slokken').value = p.n; kies(p.s); $('melding').textContent = `Pas de inzet van ${p.naam} aan.`; };
-      const x = el('button', 'x', '×'); x.setAttribute('aria-label', `${p.naam} verwijderen`);
+  const vak = $('lijst'), inzet = st.fase === 'inzet'; vak.textContent = '';
+  $('bord').classList.toggle('vol', st.spelers.length > 0); document.body.classList.toggle('met-bord', st.spelers.length > 0);
+  const groepen = [0, 1, 2, 3].filter(s => st.spelers.some(p => p.s === s));
+  const h = Math.min(50, Math.floor(((inzet ? 716 : 850) - groepen.length * 60) / Math.max(1, st.spelers.length)));
+  vak.style.setProperty('--h', h + 'px');
+  const passend = c => { const f = Math.min(1, h / 26); if (h < 36) { c.style.width = parseFloat(c.style.width) * f + 'px'; c.style.height = parseFloat(c.style.height) * f + 'px'; c.style.marginTop = -4 * f + 'px'; } return c; };
+  for (const s of groepen) {
+    const g = el('div', 'groep k' + s), kop = el('h3'); pix.balk(kop, 170, 21, s);
+    kop.append(groter(symbool(s, 15, { verloop: 'wit', rand: 1, marge: 1 }))); const t = el('span'); schrijf(t, KLEUREN[s], 13, pix.KLEIN); kop.append(t, el('em')); g.append(kop);
+    if (st.race && !inzet) stand(s, (toonPos || st.race.pos)[s], kop.lastChild);
+    for (const p of st.spelers.filter(q => q.s === s)) {
+      const r = el('div', 'speler'), n = el('button', 'n'); n.type = 'button'; n.disabled = !inzet; n.setAttribute('aria-label', p.naam); n.append(passend(naamDoek(p.naam, inzet ? 108 : 128, h >= 36)));
+      n.onclick = () => { speel.klik(); $('naam').value = p.naam; $('slokken').value = p.n; kies(p.s); meld(`Pas de inzet van ${p.naam} aan.`); };
+      const x = el('button', 'x'); x.type = 'button'; x.setAttribute('aria-label', `${p.naam} verwijderen`); const xm = Math.min(16, h / 2 - 1 | 0); const xd = pix.doek(xm, xm); xd.getContext('2d').drawImage(pix.relief(pix.vormPad(xm, xm, 2), { verloop: 1, bol: 2, rand: 0, diep: 0 }), 0, 0); const xg = xd.getContext('2d'); xg.fillStyle = '#fff'; for (let i = 4; i < xm - 4; i++) { xg.fillRect(i, i, 2, 1); xg.fillRect(xm - 1 - i, i, 2, 1); } x.append(groter(xd));
       x.onclick = () => { speel.weg(); st.spelers.splice(st.spelers.indexOf(p), 1); bewaar(); lijst(); };
-      r.append(n, el('span', 's', p.n), x); g.append(r);
+      const a = el('span', 's'); if (h < 36) a.append(passend(groter(tekst(String(p.n), 16, { font: 'VT323', plat: pix.KLEUR[s] })))); else schrijf(a, String(p.n), Math.min(17, h * .4 | 0), { font: 'Verdana', verloop: 'd' + s, bol: 1, glans: .3, rand: 0, diep: 0, marge: 1 }); r.append(n, a, x); g.append(r);
     }
     vak.append(g);
-  });
-  $('start').disabled = !st.spelers.length;
+  }
 }
 
-// ---- kaarten
-const PIPS = { 2: [[50, 0], [50, 100]], 3: [[50, 0], [50, 50], [50, 100]], 4: [[0, 0], [100, 0], [0, 100], [100, 100]] };
-PIPS[5] = [...PIPS[4], [50, 50]]; PIPS[6] = [...PIPS[4], [0, 50], [100, 50]]; PIPS[7] = [...PIPS[6], [50, 25]]; PIPS[8] = [...PIPS[7], [50, 75]];
-const acht = [0, 33.3, 66.6, 100].flatMap(y => [[0, y], [100, y]]); PIPS[9] = [...acht, [50, 50]]; PIPS[10] = [...acht, [50, 16.6], [50, 83.3]];
-const label = r => RANG[r] || String(r);
-function kaart({ s, r }) {
-  const k = el('div', 'kaart'); k.style.color = beeld.INKT[s]; k.setAttribute('aria-label', `${KLEUREN[s]} ${label(r)}`);
-  for (const c of ['hk', 'hk o']) { const h = el('div', c + (r === 10 ? ' tien' : ''), label(r)); h.append(teken(s)); k.append(h); }
-  if (r > 10) { const g = el('div', 'groot', label(r)); g.append(teken(s)); k.append(g); }
-  else for (const [x, y] of PIPS[r]) { const p = teken(s); p.setAttribute('class', 'pip'); p.style.left = 51 + x * .36 + 'px'; p.style.top = 36 + y * 1.24 + 'px'; if (y > 50) p.style.transform = 'rotate(180deg)'; k.append(p); }
-  return k;
-}
+// ---- kaarten en lichtkrant
 function toonKaart(c, stil) {
-  const o = $('open'); o.textContent = ''; o.className = stil ? 'stil' : ''; if (!c) return;
-  const d = el('div', 'draai'); d.append(kaart(c), el('div', 'kaart rug')); o.append(d);
+  const o = $('open'); o.textContent = ''; o.className = stil ? 'stil' : ''; if (!c) return; o.style.setProperty('--deel', .62 * tempo() + 's');
+  const d = el('div', 'draai'), v = groter(pix.kaart(c.s, c.r)), a = groter(pix.rug()); a.className = 'rug'; d.append(v, a); o.append(d); o.setAttribute('aria-label', `${KLEUREN[c.s]} ${pix.RANG[c.r] || c.r}`);
 }
-function vorige(rij) {
-  $('vorige').textContent = '';
-  for (const c of rij.slice(-9).reverse()) { const m = el('div', 'mini', label(c.r)); m.style.color = beeld.INKT[c.s]; m.append(teken(c.s)); $('vorige').append(m); }
+function vorige(rij) { $('vorige').replaceChildren(...rij.slice(-10).reverse().map(c => groter(pix.mini(c.s, c.r)))); }
+const over = n => { const d = pix.doek(40, 26), g = d.getContext('2d'); g.drawImage(pix.relief(pix.vormPad(40, 26, 3), { verloop: 'goud', bol: 2, rand: 0, diep: 0 }), 0, 0); g.drawImage(pix.relief(pix.vormPad(40, 26, 2, 3), { verloop: 1, bol: 1, rand: 0, diep: 0 }), 0, 0); const t = tekst(String(n), 17, { verloop: 'wit', bol: 2, rand: 1, diep: 1, marge: 3 }); g.drawImage(t, Math.round(20 - t.width / 2), Math.round(13 - t.height / 2)); $('over').replaceChildren(groter(d)); };
+const DOT = 4, LW = 194, LH = 20; let krant = null;
+function zeg(t) {
+  const s = el('span', 'sr', t); if (!krant) { krant = pix.doek(LW * DOT, LH * DOT); krant.setAttribute('aria-hidden', 'true'); }
+  const v = tekst(t, 16, { font: 'VT323', plat: '#ffffff' }), A = v.getContext('2d').getImageData(0, 0, v.width, v.height).data, g = krant.getContext('2d'), ox = (LW - v.width) / 2 | 0; g.clearRect(0, 0, krant.width, krant.height);
+  for (let y = 0; y < LH; y++) for (let x = 0; x < LW; x++) { const a = x - ox, b = y - 1, aan = a >= 0 && b >= 0 && a < v.width && b < v.height && A[(b * v.width + a) * 4 + 3]; g.fillStyle = aan ? '#ff9a10' : '#34120a'; g.fillRect(x * DOT, y * DOT, aan ? 4 : 3, aan ? 4 : 3); if (aan) { g.fillStyle = '#ffe070'; g.fillRect(x * DOT, y * DOT, 3, 3); } }
+  $('ticker').replaceChildren(s, krant);
 }
-const zeg = t => { $('ticker').firstElementChild.textContent = t; };
-function roep(t) { const h = el('div', 'chroom', t); h.dataset.t = t; $('roep').replaceChildren(h); }
-const stand = (s, v) => { st.race.toon[s] = v ? `vak ${v}` : 'start'; const e = document.querySelector(`.k${s} h3 em`); if (e) e.textContent = st.race.toon[s]; };
+function roep(t) { const h = el('div'); schrijf(h, t, 78, { bol: 7, rand: 4, diep: 6, marge: 12 }); $('roep').replaceChildren(h); }
+function stand(s, v, e = document.querySelector(`.k${s} h3 em`)) { if (e) schrijf(e, plek(v), 16, { font: 'VT323', plat: '#ffffff' }); }
 
 // ---- race
-let bezig = false, straks = false;
-function toonRace() {
-  const r = st.race; r.toon = r.pos.map(v => v ? `vak ${v}` : 'start');
-  beeld.zetRace(r); $('over').textContent = r.stapel.length; toonKaart(r.weg.at(-1), true); vorige(r.weg.slice(0, -1));
-}
-$('start').onclick = () => {
+let bezig = false, straks = false, toonPos = null, autoT = 0, ronde = 0;
+const dicht = () => $('scherm').hidden;
+function stopRace() { ronde++; bezig = straks = false; toonPos = null; clearTimeout(autoT); $('roep').textContent = ''; }
+function toonRace() { stopRace(); const r = st.race; beeld.zetRace(r); over(r.stapel.length); toonKaart(r.weg.at(-1), true); vorige(r.weg.slice(0, -1)); }
+function startRace() {
   if (!st.spelers.length) return;
-  st.race = nieuweRace(); toonRace(); fase('race'); speel.start(); zeg('Klaar voor de start!'); $('volgende').focus();
-};
+  st.race = nieuweRace(st.opties); toonRace(); fase('race'); speel.start(); zeg('Klaar voor de start!'); $('volgende').focus({ focusVisible: false }); planAuto(1600);
+}
+function planAuto(ms = 550) { clearTimeout(autoT); if (st.opties.auto && st.fase === 'race' && dicht()) autoT = setTimeout(volgende, ms * tempo()); }
 async function volgende() {
-  if (st.fase !== 'race') return;
+  if (st.fase !== 'race' || !dicht()) return;
   if (bezig) { straks = true; return; }
-  bezig = true; straks = false;
-  const r = st.race, daarvoor = r.weg.slice(), stappen = draai(r); bewaar();
-  let gespeeld = daarvoor;
+  clearTimeout(autoT); bezig = true; straks = false;
+  const r = st.race, mijn = ronde, oud = r.pos.slice(); let gespeeld = r.weg.slice(); const stappen = draai(r); bewaar(); toonPos = oud;
+  const weg = () => mijn !== ronde; // race is intussen gestopt
   $('volgende').classList.add('in'); setTimeout(() => $('volgende').classList.remove('in'), 130);
   for (const e of stappen) {
     const naam = e.s !== undefined ? KLEUREN[e.s] : '';
     if (e.t === 'schud') { zeg('Stapel op, opnieuw schudden!'); speel.schud(); gespeeld = []; toonKaart(null); vorige([]); await wacht(900); }
-    if (e.t === 'kaart') { vorige(gespeeld); toonKaart(e.kaart); $('over').textContent = r.stapel.length; speel.kaart(); await wacht(430); }
+    if (e.t === 'kaart') { vorige(gespeeld); toonKaart(e.kaart); over(r.stapel.length); speel.kaart(); await wacht(430); }
     if (e.t === 'vooruit') {
-      zeg(e.naar >= VAKKEN ? `${naam} over de finish!` : `${naam} naar vak ${e.naar}!`);
-      beeld.loop(e.s, e.naar, 800); speel.galop(.75); stand(e.s, e.naar); await wacht(820);
+      zeg(e.naar >= r.vakken ? `${naam} over de finish!` : `${naam} naar vak ${e.naar}!`); toonPos[e.s] = e.naar; stand(e.s, e.naar);
+      beeld.loop(e.s, e.naar, 800 * tempo()); speel.galop(.75 * tempo()); await wacht(820);
     }
-    if (e.t === 'straf') { straks = false; await wacht(150); roep('Strafkaart!'); zeg(`Iedereen voorbij vak ${e.vak}`); beeld.draaiStraf(e.vak - 1); speel.straf(); await wacht(1500); }
-    if (e.t === 'terug') { zeg(`${naam} één vak terug!`); beeld.loop(e.s, e.naar, 1000); speel.terug(); stand(e.s, e.naar); await wacht(1050); straks = false; }
-    if (e.t === 'winst') { straks = false; beeld.vier(e.s); roep(`${naam} wint!`); zeg(`${naam} wint!`); speel.winst(); await wacht(2700); toonUitslag(); }
+    if (e.t === 'straf') { await wacht(150); if (weg()) return; roep('Strafkaart!'); zeg(`Iedereen voorbij vak ${e.vak}`); beeld.draaiStraf(e.vak - 1); speel.straf(); await wacht(1500); }
+    if (e.t === 'terug') { zeg(`${naam} één vak terug!`); toonPos[e.s] = e.naar; stand(e.s, e.naar); beeld.loop(e.s, e.naar, 1000 * tempo()); speel.terug(); await wacht(1050); straks = false; }
+    if (e.t === 'winst') { beeld.vier(e.s); roep(`${naam} wint!`); zeg(`${naam} wint!`); speel.winst(); await wacht(2700); if (weg()) return; bezig = false; toonPos = null; toonUitslag(); return; }
+    if (weg()) return;
   }
-  bezig = false;
-  if (straks) volgende();
+  bezig = false; toonPos = null;
+  if (straks) volgende(); else planAuto();
 }
-$('volgende').onclick = volgende;
+$('volgende').onclick = volgende; $('start').onclick = startRace;
 addEventListener('keydown', e => {
-  if (st.fase !== 'race' || (e.code !== 'Space' && e.code !== 'Enter')) return;
-  if (e.target.closest?.('#hoek')) return;
+  if (e.key === 'Escape') { e.preventDefault(); if (!dicht()) terug(); else if (st.fase !== 'start') open('menu'); return; }
+  if (st.fase !== 'race' || !dicht() || (e.code !== 'Space' && e.code !== 'Enter') || e.target.closest?.('#menu')) return;
   e.preventDefault(); if (!e.repeat) volgende();
 });
 
 // ---- uitslag
 function toonUitslag() {
-  const w = st.race.winnaar, u = uitslag(st.spelers, w), t = `${KLEUREN[w]} wint!`;
-  $('winkameel').src = `img/groot${w}.png`; $('wintitel').textContent = t; $('wintitel').dataset.t = t;
+  const w = st.race.winnaar, u = uitslag(st.spelers, w, st.race.maal);
+  $('winkameel').src = `img/groot${w}.png`; schrijf($('wintitel'), `${KLEUREN[w]} wint!`, 50, { bol: 5, rand: 3, diep: 4, marge: 8 });
   for (const [id, rij, niks] of [['drinken', u.drinken, 'Iedereen zat goed. Niemand drinkt!'], ['uitdelen', u.uitdelen, 'Niemand had deze kameel. Er valt niks uit te delen.']]) {
-    const ul = $(id); ul.textContent = ''; const kol = rij.length > 11 ? 2 : 1;
-    ul.style.columnCount = kol; ul.style.setProperty('--rij', Math.min(74, Math.floor(425 / Math.max(1, Math.ceil(rij.length / kol)))) + 'px');
+    const ul = $(id), kol = rij.length > 11 ? 2 : 1, h = Math.min(74, Math.floor(450 / Math.max(1, Math.ceil(rij.length / kol)))); ul.textContent = ''; ul.style.columnCount = kol; ul.style.setProperty('--h', h + 'px');
     if (!rij.length) ul.append(el('li', 'niks', niks));
-    for (const p of rij.sort((a, b) => b.n - a.n)) { const li = el('li'); li.append(teken(p.s), el('span', '', p.naam), el('b', '', kol > 1 ? p.n : slok(p.n))); ul.append(li); }
+    for (const p of rij.sort((a, b) => b.n - a.n)) {
+      const li = el('li'), n = el('span', 'n'), b = el('b'), px = h > 60 ? 19 : h > 44 ? 15 : 13; n.append(el('span', 'sr', p.naam), naamDoek(p.naam, kol > 1 ? 88 : 138, h >= 40, h > 60 ? 17 : 13));
+      schrijf(b, kol > 1 ? String(p.n) : slok(p.n), px, { font: 'Verdana', verloop: id === 'drinken' ? 'd1' : 'd3', bol: 1, glans: .3, rand: 0, diep: 0, marge: 1 }); li.append(groter(symbool(p.s, h > 44 ? 18 : 14)), n, b); ul.append(li);
+    }
   }
-  fase('uitslag');
+  $('roep').textContent = ''; fase('uitslag');
 }
-$('opnieuw').onclick = () => { speel.klik(); st.race = null; beeld.zetRace(null); $('roep').textContent = ''; $('melding').textContent = 'Zelfde inzetten? Start meteen, of klik op een naam.'; fase('inzet'); };
+$('opnieuw').onclick = startRace; $('anders').onclick = () => { speel.klik(); naarInzet(); };
 
-// ---- knopjes
-const gl = () => { $('geluid').textContent = 'Geluid ' + (geluid.aan ? 'aan' : 'uit'); };
-$('geluid').onclick = () => { geluid.zet(!geluid.aan); gl(); if (geluid.aan) speel.klik(); }; gl();
-$('vol').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+// ---- menu, opties en uitleg
+let laag = [];
+function open(w) { if (laag.at(-1) !== w) laag.push(w); clearTimeout(autoT); $('scherm').hidden = false; ({ menu, opties, uitleg })[w](); $('dinhoud').querySelector('button')?.focus({ focusVisible: false }); }
+function terug() { laag.pop(); if (laag.length) open(laag.at(-1)); else sluit(); }
+function sluit() { laag = []; $('scherm').hidden = true; if (!bezig) planAuto(); }
+function kop(t) { schrijf($('dkop'), t, 38, { bol: 4, rand: 3, diep: 3 }); $('dialoog').setAttribute('aria-label', t); $('dinhoud').textContent = ''; }
+function lijstje(knoppen) { const d = el('div', 'stapel'); for (const [t, kleur, f] of knoppen) { const b = el('button'); knop(b, t, { w: 300, h: 50, px: 19, kleur }); b.onclick = () => { speel.klik(); f(b); }; d.append(b); } $('dinhoud').append(d); }
+function menu() {
+  kop('Menu'); const k = [[st.fase === 'race' ? 'Verder spelen' : 'Terug', 3, sluit]];
+  if (st.fase === 'race') k.push(['Race opnieuw', 0, () => { sluit(); startRace(); }], ['Race stoppen', 1, () => { sluit(); naarInzet(); }]);
+  if (st.fase === 'inzet' && st.spelers.length) k.push(['Alle inzetten wissen', 1, b => { if (b.dataset.zeker) { st.spelers = []; bewaar(); lijst(); meld(''); sluit(); } else { b.dataset.zeker = 1; knop(b, 'Zeker weten?', { w: 300, h: 50, px: 19, kleur: 1 }); } }]);
+  k.push(['Opties', 'oranje', () => open('opties')], ['Uitleg', 'oranje', () => open('uitleg')], ['Naar startpagina', 'grijs', () => { sluit(); stopRace(); if (st.fase === 'uitslag') st.race = null; fase('start'); }]);
+  lijstje(k);
+}
+function opties() {
+  kop('Opties');
+  const rij = (t, keuzes, nu, zet) => {
+    const r = el('div', 'optie'), l = el('span'), k = el('div', 'keuzes'); schrijf(l, t, 16, pix.KLEIN);
+    for (const [w, naam] of keuzes) { const b = el('button'), aan = nu === w; knop(b, naam, { w: keuzes.length > 3 ? 74 : Math.max(92, naam.length * 11 + 26), h: 38, px: 15, kleur: aan ? 3 : 'grijs', ring: aan ? 'goud' : 'zilver' }); b.setAttribute('aria-pressed', aan); b.onclick = () => { zet(w); bewaar(); speel.klik(); opties(); if (st.fase === 'start') beeld.zetDemo(st.opties.vakken, st.opties.straf); if (st.fase === 'inzet') beeld.zetRace(null, st.opties.vakken, st.opties.straf); }; k.append(b); }
+    r.append(l, k); $('dinhoud').append(r);
+  }, o = st.opties;
+  rij('Aantal vakken', [6, 8, 10, 12].map(n => [n, String(n)]), o.vakken, v => o.vakken = v);
+  rij('Strafkaarten', [[true, 'Aan'], [false, 'Uit']], o.straf, v => o.straf = v);
+  rij('Winst uitdelen', [[1, '1x'], [2, '2x'], [3, '3x']], o.maal, v => o.maal = v);
+  rij('Tempo', [['rustig', 'Rustig'], ['normaal', 'Normaal'], ['snel', 'Snel']], o.tempo, v => o.tempo = v);
+  rij('Kaarten draaien', [[false, 'Zelf klikken'], [true, 'Vanzelf']], o.auto, v => o.auto = v);
+  rij('Geluid', [[true, 'Aan'], [false, 'Uit']], geluid.aan, v => geluid.zet(v));
+  rij('Volledig scherm', [[true, 'Aan'], [false, 'Uit']], !!document.fullscreenElement, v => v ? document.documentElement.requestFullscreen?.() : document.fullscreenElement && document.exitFullscreen());
+  if (st.fase === 'race') $('dinhoud').append(el('p', 'noot', 'Vakken, strafkaarten en winst gelden vanaf de volgende race.'));
+  lijstje([['Klaar', 1, terug]]);
+}
+document.addEventListener('fullscreenchange', () => { if (!dicht() && laag.at(-1) === 'opties') opties(); });
+function uitleg() {
+  kop('Uitleg'); const o = st.opties, d = el('div', 'uitleg');
+  const stap = (c, t) => { const a = el('div'); a.append(...c); d.append(a, el('p', '', t)); };
+  stap([0, 1, 2, 3].map(s => { const c = groter(symbool(s, 26, { marge: 3, rand: 1 })); c.style.marginLeft = '0'; return c; }), 'Kies een kameel en zet een aantal slokken in.');
+  stap([groter(pix.rug()), groter(pix.kaart(1, 12))], `Draai kaarten om. De kameel met dat symbool gaat een vak vooruit. Wie het eerst bij vak ${o.vakken} is, wint.`);
+  if (o.straf) stap([groter(pix.strafRug(1), 3), groter(pix.strafVoor(3), 3)], 'Is iedereen een vak voorbij? Dan draait daar een strafkaart om en gaat die kameel een vak terug.');
+  stap([groter(symbool(1, 30, { verloop: 'goud', marge: 3, rand: 1 }))], `Verliezers drinken hun inzet. Winnaars delen ${o.maal === 1 ? 'hun inzet' : `${o.maal}x hun inzet`} uit.`);
+  $('dinhoud').append(d); lijstje([['Klaar', 1, terug]]);
+}
+$('menu').onclick = () => { speel.klik(); open('menu'); };
+$('scherm').onclick = e => { if (e.target === $('scherm')) terug(); };
 
-if (st.race) { toonRace(); if (st.race.winnaar !== null) toonUitslag(); else { fase('race'); zeg('Verder waar we waren!'); } }
-else { beeld.zetRace(null); fase('inzet'); }
-Promise.all([beeld.klaar, document.fonts.load('16px Chango')]).then(beeld.begin);
+// ---- opstarten zodra beelden en letters er zijn
+Promise.all([beeld.klaar, document.fonts.load('16px Chango'), document.fonts.load('16px VT323')]).then(() => {
+  schrijf($('logo'), 'Kamelenrace', 90, { bol: 8, rand: 5, diep: 8, marge: 16 }); schrijf($('ondertitel'), 'Oud en nieuw', 30, { verloop: 'zilver', bol: 3, rand: 3, diep: 3, marge: 8, zijKleur: '#28307a' });
+  schrijf($('inzetkop'), 'Zet je slokken in', 42, { bol: 4, rand: 3, diep: 4, marge: 8 }); schrijf($('bordkop'), 'Inzetten', 27, { bol: 3, rand: 2, diep: 3 });
+  document.querySelectorAll('.veld .kop').forEach(k => schrijf(k, k.textContent, 14, pix.KLEIN));
+  schrijf($('kopdrink'), 'Drinken', 25, { verloop: 'wit', bol: 3, rand: 2, diep: 2 }); schrijf($('kopdeel'), 'Uitdelen', 25, { verloop: 'wit', bol: 3, rand: 2, diep: 2 }); pix.balk($('kopdrink'), 314, 42, 1); pix.balk($('kopdeel'), 314, 42, 3);
+  const bolletje = (b, t) => { const naam = b.getAttribute('aria-label'); knop(b, t, { w: 46, h: 46, r: 'ovaal', kleur: 'oranje', px: 24 }); b.setAttribute('aria-label', naam); }; bolletje($('min'), '-'); bolletje($('plus'), '+');
+  knop($('zetin'), 'Zet in!', { w: 200, h: 58, px: 25 }); knop($('start'), 'Start de race!', { w: 172, h: 56, px: 16, kleur: 1 }); knop($('menu'), 'Menu', { w: 98, h: 32, px: 14, kleur: 'grijs', ring: 'zilver' });
+  knop($('volgende'), ['Volgende', 'kaart'], { w: 156, h: 98, r: 'ovaal', px: 19, kleur: 1, ring: 'zilver', sub: 'of spatiebalk' }); knop($('opnieuw'), 'Nog een race', { w: 230, h: 56, px: 22 }); knop($('anders'), 'Inzetten aanpassen', { w: 296, h: 56, px: 19, kleur: 0 });
+  $('rug').replaceChildren(groter(pix.rug())); maakKiezer();
+  if (st.fase === 'race' && st.race) { if (st.race.winnaar === null) hervat(); else { toonRace(); toonUitslag(); } }
+  else if (st.fase === 'uitslag' && st.race) { toonRace(); toonUitslag(); }
+  else if (st.fase === 'inzet') naarInzet(); else fase('start');
+  beeld.begin(); $('kraam').hidden = false;
+});

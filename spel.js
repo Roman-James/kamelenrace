@@ -1,7 +1,6 @@
 // Spelregels, los van het beeld. Kleuren: 0 schoppen, 1 harten, 2 ruiten, 3 klaveren.
-export const VAKKEN = 10;
+export const STANDAARD = { vakken: 10, straf: true, maal: 2 };
 export const KLEUREN = ['Schoppen', 'Harten', 'Ruiten', 'Klaveren'];
-export const RANG = { 1: 'A', 11: 'B', 12: 'V', 13: 'H' };
 
 export function schud(a) {
   a = a.slice();
@@ -12,12 +11,12 @@ export function schud(a) {
   return a;
 }
 
-// De azen zijn de kamelen zelf. Langs vak 1 t/m 9 ligt een strafkaart; vak 10 is de finish.
-export function nieuweRace() {
+// De azen zijn de kamelen zelf. Langs elk vak ligt een strafkaart, behalve bij het laatste: dat is de finish.
+export function nieuweRace({ vakken, straf, maal } = STANDAARD) {
   const kaarten = [];
   for (let s = 0; s < 4; s++) for (let r = 2; r <= 13; r++) kaarten.push({ s, r });
   const stapel = schud(kaarten);
-  return { straf: stapel.splice(0, VAKKEN - 1), om: 0, stapel, weg: [], pos: [0, 0, 0, 0], winnaar: null };
+  return { vakken, maal, straf: straf ? stapel.splice(0, vakken - 1) : [], om: 0, stapel, weg: [], pos: [0, 0, 0, 0], winnaar: null };
 }
 
 // Draait een kaart om, past de race aan en geeft terug wat er achtereenvolgens gebeurt.
@@ -33,7 +32,7 @@ export function draai(r) {
   r.weg.push(kaart);
   r.pos[kaart.s]++;
   uit.push({ t: 'kaart', kaart }, { t: 'vooruit', s: kaart.s, naar: r.pos[kaart.s] });
-  if (r.pos[kaart.s] >= VAKKEN) {
+  if (r.pos[kaart.s] >= r.vakken) {
     r.winnaar = kaart.s;
     uit.push({ t: 'winst', s: kaart.s });
     return uit;
@@ -47,9 +46,9 @@ export function draai(r) {
   return uit;
 }
 
-export function uitslag(spelers, winnaar) {
+export function uitslag(spelers, winnaar, maal = STANDAARD.maal) {
   return {
     drinken: spelers.filter(p => p.s !== winnaar).map(p => ({ naam: p.naam, s: p.s, n: p.n })),
-    uitdelen: spelers.filter(p => p.s === winnaar).map(p => ({ naam: p.naam, s: p.s, n: p.n * 2 })),
+    uitdelen: spelers.filter(p => p.s === winnaar).map(p => ({ naam: p.naam, s: p.s, n: p.n * maal })),
   };
 }

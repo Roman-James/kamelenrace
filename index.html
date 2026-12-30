@@ -4,55 +4,63 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kamelenrace</title>
-<link rel="icon" href="img/groot1.png">
+<meta name="description" content="De kamelenrace met kaarten, als ouderwetse kermisattractie.">
+<meta property="og:title" content="Kamelenrace">
+<meta property="og:description" content="De kamelenrace met kaarten, als ouderwetse kermisattractie.">
+<meta property="og:image" content="https://roman-james.github.io/kamelenrace/docs/start.png">
+<link rel="icon" href="img/icoon.png">
 <link rel="stylesheet" href="stijl.css">
 </head>
 <body>
-<div id="kraam">
+<div id="kraam" hidden>
   <canvas id="baan" width="1920" height="1080"></canvas>
 
+  <section id="begin" aria-label="Startpagina">
+    <h1 id="logo"></h1>
+    <p id="ondertitel"></p>
+    <nav id="beginknoppen"></nav>
+  </section>
+
   <section id="inzet" class="kast" aria-label="Inzetten">
-    <h1 class="chroom" data-t="Kamelenrace">Kamelenrace</h1>
+    <h2 id="inzetkop"></h2>
     <form id="formulier" autocomplete="off">
-      <label class="veld naam"><span>Wie speelt er mee?</span><input id="naam" maxlength="14" placeholder="Typ een naam" spellcheck="false"></label>
-      <div class="veld slok"><span id="slokkop">Slokken</span>
-        <div class="teller"><button type="button" class="bol" id="min" aria-label="Eén slok minder">−</button><input id="slokken" inputmode="numeric" value="2" aria-labelledby="slokkop"><button type="button" class="bol" id="plus" aria-label="Eén slok meer">+</button></div>
+      <label class="veld naam"><span class="kop">Wie speelt er mee?</span><input id="naam" maxlength="14" placeholder="Typ een naam" spellcheck="false"></label>
+      <div class="veld slok"><span class="kop" id="slokkop">Slokken</span>
+        <div class="teller"><button type="button" id="min" aria-label="Eén slok minder"></button><input id="slokken" inputmode="numeric" value="2" aria-labelledby="slokkop"><button type="button" id="plus" aria-label="Eén slok meer"></button></div>
       </div>
       <div id="kiezer" role="radiogroup" aria-label="Kies een kameel"></div>
-      <button class="knop groen" id="zetin">Zet in!</button>
+      <button id="zetin"></button>
       <p id="melding" role="status"></p>
     </form>
   </section>
 
   <section id="paneel" aria-label="De race">
-    <div id="stapel"><div class="kaart rug"></div><b id="over"></b></div>
+    <div id="stapel"><div id="rug"></div><b id="over"></b></div>
     <div id="open"></div>
-    <div id="midden">
-      <div id="ticker" role="status"><span></span></div>
-      <div id="vorige" aria-label="Vorige kaarten"></div>
-    </div>
-    <button id="volgende"><b>Volgende<br>kaart</b><i>of spatiebalk</i></button>
+    <div id="midden"><div id="ticker" role="status"></div><div id="vorige"></div></div>
+    <button id="volgende"></button>
   </section>
 
   <aside id="bord" class="kast">
-    <h2 class="chroom" data-t="Inzetten">Inzetten</h2>
+    <h2 id="bordkop"></h2>
     <div id="lijst"></div>
-    <div id="onder"><button class="knop rood" id="start">Start de race!</button></div>
+    <button id="start"></button>
   </aside>
 
   <div id="roep" aria-hidden="true"></div>
 
   <section id="uitslag" class="kast" aria-label="Uitslag">
     <img id="winkameel" alt="">
-    <h2 class="chroom" id="wintitel"></h2>
+    <h2 id="wintitel"></h2>
     <div class="kolommen">
-      <div class="kolom drink"><h3>Drinken</h3><ul id="drinken"></ul></div>
-      <div class="kolom deel"><h3>Uitdelen</h3><ul id="uitdelen"></ul></div>
+      <div class="kolom"><h3 id="kopdrink"></h3><ul id="drinken"></ul></div>
+      <div class="kolom"><h3 id="kopdeel"></h3><ul id="uitdelen"></ul></div>
     </div>
-    <button class="knop groen" id="opnieuw">Nog een race</button>
+    <div class="rij"><button id="opnieuw"></button><button id="anders"></button></div>
   </section>
 
-  <div id="hoek"><button class="klein" id="geluid"></button><button class="klein" id="vol">Volledig scherm</button></div>
+  <button id="menu"></button>
+  <div id="scherm" hidden><section id="dialoog" class="kast" role="dialog" aria-modal="true"><h2 id="dkop"></h2><div id="dinhoud"></div></section></div>
 </div>
 <script type="module" src="main.js"></script>
 </body>
