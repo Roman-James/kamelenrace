@@ -17,11 +17,10 @@
 
   <section id="begin" aria-label="Startpagina">
     <h1 id="logo"></h1>
-    <p id="ondertitel"></p>
     <nav id="beginknoppen"></nav>
   </section>
 
-  <section id="inzet" class="kast" aria-label="Inzetten">
+  <section id="inzet" class="vilt" aria-label="Inzetten">
     <h2 id="inzetkop"></h2>
     <form id="formulier" autocomplete="off">
       <label class="veld naam"><span class="kop">Wie speelt er mee?</span><input id="naam" maxlength="14" placeholder="Typ een naam" spellcheck="false"></label>
@@ -30,7 +29,7 @@
       </div>
       <div id="kiezer" role="radiogroup" aria-label="Kies een kameel"></div>
       <button id="zetin"></button>
-      <p id="melding" role="status"></p>
+      <p id="melding" class="sr" role="status"></p>
     </form>
   </section>
 
@@ -49,18 +48,18 @@
 
   <div id="roep" aria-hidden="true"></div>
 
-  <section id="uitslag" class="kast" aria-label="Uitslag">
-    <img id="winkameel" alt="">
+  <section id="uitslag" class="vilt" aria-label="Uitslag">
     <h2 id="wintitel"></h2>
+    <div id="podium"></div>
     <div class="kolommen">
       <div class="kolom"><h3 id="kopdrink"></h3><ul id="drinken"></ul></div>
       <div class="kolom"><h3 id="kopdeel"></h3><ul id="uitdelen"></ul></div>
     </div>
-    <div class="rij"><button id="opnieuw"></button><button id="anders"></button></div>
+    <div id="voet"><div id="treurig"></div><div class="rij"><button id="opnieuw"></button><button id="anders"></button></div></div>
   </section>
 
   <button id="menu"></button>
-  <div id="scherm" hidden><section id="dialoog" class="kast" role="dialog" aria-modal="true"><h2 id="dkop"></h2><div id="dinhoud"></div></section></div>
+  <div id="scherm" hidden><section id="dialoog" class="kast vilt" role="dialog" aria-modal="true"><h2 id="dkop"></h2><div id="dinhoud"></div></section></div>
 </div>
 <script type="module" src="main.js"></script>
 </body>

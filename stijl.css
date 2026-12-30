@@ -2,18 +2,19 @@
 @font-face{font-family:VT323;src:url(fonts/vt323-latin-400-normal.woff2)}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden}
-body{background:#1a0408 url(img/hout.png) 0 0/512px;image-rendering:pixelated;font:400 32px VT323,monospace;color:#fff3d0}
+body{background:#07101f;image-rendering:pixelated;font:400 32px VT323,monospace;color:#fff3d0}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;user-select:none;background:none;border:0;padding:0}
 canvas{display:block;image-rendering:auto}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 [hidden]{display:none!important}
-#kraam{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;box-shadow:0 0 0 6px #e8b030,0 0 0 12px #3a0a0a,0 0 80px 20px #000}
+#kraam{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden}
+.vilt{background:url(img/vilt.png) 0 0/512px}
 #baan{position:absolute;inset:0}
 :focus-visible{outline:4px dotted #fff;outline-offset:4px}
 h1,h2,h3{font-weight:400}h1 canvas,h2 canvas,h3 canvas{margin:0 auto}
 
-.kast{position:absolute;background:url(img/hout.png) 0 0/512px;border:18px solid;border-image:url(img/lijst.png) 18;box-shadow:inset 0 0 60px #000a,14px 18px 0 #0007}
+.kast{position:absolute;background:url(img/hout.png) 0 0/512px;border:18px solid;border-image:url(img/lijst.png) 18;box-shadow:inset 0 0 60px #000a}
 .pk{position:relative;display:block;flex:none}
 .pk:hover{filter:brightness(1.14) saturate(1.1)}
 .pk:active,.pk.in{transform:translateY(6px);filter:brightness(.86)}
@@ -22,40 +23,40 @@ h1,h2,h3{font-weight:400}h1 canvas,h2 canvas,h3 canvas{margin:0 auto}
 
 /* wat hoort bij welke fase */
 #begin,#inzet,#paneel,#bord,#uitslag{display:none}
-.fase-start #begin,.fase-inzet #inzet,.fase-race #paneel,.fase-uitslag #paneel{display:block}
-.fase-uitslag #uitslag,.fase-race #paneel,.fase-uitslag #paneel{display:flex}
-.fase-inzet #bord.vol,.fase-race #bord,.fase-uitslag #bord{display:flex}
+.fase-start #begin,.fase-race #paneel,.fase-uitslag #paneel{display:block}
+.fase-inzet #inzet,.fase-race #paneel,.fase-uitslag #paneel{display:flex}
+.fase-inzet #bord.vol,.fase-race #bord{display:flex}
 .fase-start #menu{display:none}
 
 /* startpagina */
-#logo{position:absolute;left:0;right:0;top:26px;animation:deint 3s steps(12) infinite alternate}
+#logo{position:absolute;left:0;right:0;top:92px;animation:deint 3s steps(12) infinite alternate}
 @keyframes deint{to{transform:translateY(12px)}}
-#ondertitel{position:absolute;left:0;right:0;top:262px}#ondertitel canvas{margin:0 auto}
 #beginknoppen{position:absolute;left:0;right:0;bottom:14px;height:174px;display:flex;gap:34px;justify-content:center;align-items:center}
 
 /* inzetscherm */
-#inzet{left:270px;top:130px;width:1380px;height:850px;padding:22px 54px}
-.met-bord #inzet{left:68px}
-#inzetkop{margin-bottom:14px}
-#formulier{display:grid;grid-template-columns:1fr 420px;gap:26px 50px}
+#inzet{position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:center;padding-bottom:20px;box-shadow:inset 0 0 160px #0009}
+.met-bord #inzet{padding-right:404px}
+#inzetkop{margin-bottom:22px}
+#formulier{display:grid;grid-template-columns:1fr 420px;gap:34px 50px;width:1340px}
 .veld .kop{display:block;height:40px;margin-bottom:8px}
 input{width:100%;height:84px;font-size:64px;padding:0 24px;color:#2a0a08;background:url(img/papier.png) 0 0/512px;border:6px solid;border-color:#4a1c08 #ffd070 #ffe8a0 #6a300c;box-shadow:inset 6px 6px 0 #0004;border-radius:0}
 input::placeholder{color:#9a7450;opacity:1}
 .teller{display:flex;gap:14px;align-items:center}.teller input{text-align:center;padding:0}
 #kiezer{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:22px}
-.keus{position:relative;height:330px;border:18px solid;border-image:url(img/lijst.png) 18;background:url(img/lucht.png) 0 60%/1500px;overflow:hidden}
-.keus:nth-child(2){background-position:30% 60%}.keus:nth-child(3){background-position:62% 60%}.keus:nth-child(4){background-position:95% 60%}
-.keus img{position:absolute;left:50%;top:-24px;width:274px;margin-left:-142px}
-.keus b{position:absolute;left:0;right:0;bottom:0;height:52px;display:flex;align-items:center;justify-content:center}
+.keus{position:relative;height:430px;border:18px solid;border-image:url(img/lijst.png) 18;background:url(img/lucht.png) -130px 62%/2000px;overflow:hidden}
+.keus:nth-child(2){background-position:-340px 62%}.keus:nth-child(3){background-position:-730px 62%}.keus:nth-child(4){background-position:-930px 62%}
+.keus img{position:absolute;left:50%;top:-18px;width:326px;margin-left:-170px}
+.keus b{position:absolute;left:0;right:0;bottom:0;height:58px;display:flex;align-items:center;justify-content:center}
 .keus[aria-checked=true]{box-shadow:0 0 0 6px #fff,0 0 50px 18px #ffd23c;z-index:1}
 .keus[aria-checked=true] img{animation:hup .5s steps(4) infinite alternate}
 .iemand .keus[aria-checked=false]{filter:brightness(.6)}.keus[aria-checked=false]:hover{filter:none}
 @keyframes hup{to{transform:translateY(-12px) rotate(-4deg)}}
-#zetin{margin-top:2px}
-#melding{align-self:center;justify-self:end;text-align:right}
+#zetin{grid-column:1/-1;justify-self:center;margin-top:4px}
+.schud{animation:schud .36s steps(9)}
+@keyframes schud{20%,60%{transform:translateX(-14px)}40%,80%{transform:translateX(14px)}}
 
 /* bord met inzetten */
-#bord{right:0;top:0;width:404px;height:1080px;padding:14px 12px 94px;flex-direction:column;animation:schuif .45s steps(9)}
+#bord{right:0;top:0;width:404px;height:100%;padding:14px 12px 94px;flex-direction:column;animation:schuif .45s steps(9)}
 @keyframes schuif{from{transform:translateX(420px)}}
 #bordkop{margin-bottom:12px}
 #lijst{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
@@ -67,11 +68,12 @@ input::placeholder{color:#9a7450;opacity:1}
 .speler .n:not(:disabled):hover{filter:drop-shadow(0 3px 0 #e8a040)}.speler .n:disabled{cursor:default}
 .speler .x{margin-left:10px}
 #start{align-self:center;margin-top:12px}
+#uitslag{display:none}.fase-uitslag #uitslag{display:grid}
 body:not(.fase-inzet) #start,body:not(.fase-inzet) .x{display:none}
 #menu{position:absolute;right:103px;bottom:24px;z-index:8}
 
 /* bedieningspaneel */
-#paneel{position:absolute;left:0;top:836px;width:1520px;height:244px;background:url(img/metaal.png) 0 0/512px;border:18px solid;border-image:url(img/lijst.png) 18;box-shadow:inset 0 0 40px #0008;align-items:center;padding:0 16px 0 20px;gap:26px}
+#paneel{position:absolute;left:0;bottom:0;width:calc(100% - 404px);height:244px;background:url(img/metaal.png) 0 0/512px;border:18px solid;border-image:url(img/lijst.png) 18;box-shadow:inset 0 0 40px #0008;align-items:center;padding:0 16px 0 20px;gap:26px}
 #stapel{position:relative;filter:drop-shadow(5px 5px 0 #a89468) drop-shadow(4px 4px 0 #3a2410) drop-shadow(5px 6px 0 #0007)}
 #over{position:absolute;inset:0;display:grid;place-items:center}
 #open{width:144px;height:202px;position:relative;border-radius:10px;box-shadow:inset 0 0 0 4px #0005,inset 6px 6px 0 #0004;background:#0003;perspective:1400px;z-index:5}
@@ -84,16 +86,20 @@ body:not(.fase-inzet) #start,body:not(.fase-inzet) .x{display:none}
 #ticker{height:92px;background:#120403;border:6px solid;border-color:#2c2420 #fff8e0 #fff8e0 #2c2420;overflow:hidden}
 #vorige{display:flex;gap:8px;height:80px;margin-top:12px;overflow:hidden}
 #vorige canvas{flex:none;filter:drop-shadow(4px 4px 0 #0006)}
-#roep{position:absolute;left:0;width:1520px;top:300px;pointer-events:none;z-index:6}
+#roep{position:absolute;left:0;width:calc(100% - 404px);top:300px;pointer-events:none;z-index:6}
 #roep canvas{margin:0 auto;animation:roep 1.9s both}
 @keyframes roep{0%{transform:scale(3) rotate(-9deg);opacity:0}12%{transform:scale(.92) rotate(-4deg);opacity:1}18%,82%{transform:rotate(-4deg);opacity:1}100%{transform:scale(.4) rotate(5deg);opacity:0}}
 
 /* uitslag */
-#uitslag{left:60px;top:50px;width:1400px;height:980px;padding:20px 44px;z-index:7;flex-direction:column;align-items:center;animation:val .7s cubic-bezier(.3,1.5,.5,1)}
+#uitslag{position:absolute;inset:0;z-index:7;grid-template:auto 1fr auto/600px minmax(0,1fr);gap:0 40px;padding:26px 70px 34px;box-shadow:inset 0 0 160px #0009;animation:val .7s cubic-bezier(.3,1.5,.5,1)}
 @keyframes val{from{transform:translateY(-1100px)}}
-#winkameel{position:absolute;left:14px;top:-52px;width:236px}
-#wintitel{margin:20px 0 22px 230px;height:150px;display:flex;align-items:center}
-.kolommen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px;width:100%;flex:1;min-height:0;margin-bottom:24px}
+#wintitel{grid-column:1/-1;margin-bottom:6px}
+#podium{display:flex;justify-content:center;align-items:flex-end;min-width:0}#podium canvas{margin-bottom:-10px;flex:none}
+.kolommen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px;min-height:0;max-height:660px;height:100%}
+#treurig{display:flex;height:180px;align-items:flex-end}#treurig canvas{flex:none;margin-right:-118px;margin-bottom:-30px}
+#voet{grid-column:1/-1;display:flex;justify-content:space-between;align-items:flex-end}
+#uitslag .rij{padding-bottom:6px}
+.fase-uitslag #menu{right:44px;bottom:auto;top:34px}
 .kolom{background:url(img/papier.png) 0 0/512px;border:4px solid;border-color:#fff6d8 #a8742c #7a4a14 #ffe8a8;box-shadow:0 0 0 3px #24060a,8px 9px 0 #0008;min-height:0}
 .kolom h3{height:84px;display:grid;place-items:center}
 .kolom ul{list-style:none;padding:6px 18px;column-gap:26px}
@@ -103,7 +109,7 @@ body:not(.fase-inzet) #start,body:not(.fase-inzet) .x{display:none}
 
 /* menu, opties en uitleg */
 #scherm{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:repeating-conic-gradient(#1a0208 0 25%,#1a020899 0 50%) 0 0/8px 8px}
-#dialoog{position:relative;min-width:900px;padding:26px 54px 36px;animation:val .4s cubic-bezier(.3,1.3,.5,1)}
+#dialoog{position:relative;min-width:900px;box-shadow:inset 0 0 90px #0009;padding:26px 54px 36px;animation:val .4s cubic-bezier(.3,1.3,.5,1)}
 #dkop{margin-bottom:22px}
 #dinhoud>.stapel{display:flex;flex-direction:column;gap:18px;align-items:center}
 .optie{display:grid;grid-template-columns:420px auto;gap:30px;align-items:center;margin-bottom:14px}
@@ -111,3 +117,4 @@ body:not(.fase-inzet) #start,body:not(.fase-inzet) .x{display:none}
 .uitleg{display:grid;grid-template-columns:auto 1fr;gap:18px 34px;align-items:center;width:1240px;margin-bottom:26px;font-size:48px;line-height:.95}
 .uitleg div{display:flex;justify-content:center}.uitleg div canvas+canvas{margin-left:-60px}
 .noot{font-size:40px;line-height:1;color:#ffe066;text-align:center;margin:8px 0 20px}
+#stapel.tril{animation:schud .3s steps(6) infinite}

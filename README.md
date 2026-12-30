@@ -19,7 +19,7 @@ Eén laptop, een groep vrienden en genoeg te drinken. Niemand hoeft meer kaarten
 
 <br>
 
-<img src="docs/race.gif" alt="Een race met een strafkaart" width="100%">
+<img src="docs/race.gif" alt="De finish in slowmotion" width="100%">
 
 ## Spelregels
 
@@ -27,6 +27,8 @@ Eén laptop, een groep vrienden en genoeg te drinken. Niemand hoeft meer kaarten
 2. **Draai kaarten om.** Klik op de knop of druk op de spatiebalk. De kameel met dat symbool galoppeert een vak vooruit.
 3. **Pas op voor strafkaarten.** Is iedereen een vak voorbij, dan draait daar een kaart om en gaat die kameel een vak terug.
 4. **Wie wint?** De eerste kameel over de finish. Verliezers drinken hun inzet, winnaars delen het dubbele uit.
+
+Heeft een kameel nog maar één vak te gaan, dan klinkt er tromgeroffel. De laatste sprong zie je in slowmotion.
 
 | Inzetten | Uitslag |
 | :---: | :---: |

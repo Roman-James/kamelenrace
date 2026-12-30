@@ -51,6 +51,7 @@ export function relief(bron, { verloop = 'goud', bol = 3, rand = 2, diep = 2, ra
 
 const meet = doek(1, 1).getContext('2d');
 export function tekstVorm(t, px, font = 'Chango', marge = 6) {
+  t = t.replace(/f(?=[il])/g, 'f\u200c'); // geen aan elkaar geplakte fi en fl
   const f = `${font === 'Verdana' ? 'bold ' : ''}${px}px ${font}${font === 'Verdana' ? ',Tahoma,"DejaVu Sans",sans-serif' : ''}`; meet.font = f;
   const w = Math.ceil(meet.measureText(t).width), c = doek(w + marge * 2, Math.ceil(px * 1.12) + marge * 2), g = c.getContext('2d');
   g.font = f; g.textBaseline = 'alphabetic'; g.fillText(t, marge, marge + Math.round(px * .86)); return c;
