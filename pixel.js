@@ -54,7 +54,7 @@ export function tekstVorm(t, px, font = 'Chango', marge = 6) {
   t = t.replace(/f(?=[il])/g, 'f\u200c'); // geen aan elkaar geplakte fi en fl
   const f = `${font === 'Verdana' ? 'bold ' : ''}${px}px ${font}${font === 'Verdana' ? ',Tahoma,"DejaVu Sans",sans-serif' : ''}`; meet.font = f;
   const w = Math.ceil(meet.measureText(t).width), c = doek(w + marge * 2, Math.ceil(px * 1.12) + marge * 2), g = c.getContext('2d');
-  g.font = f; g.textBaseline = 'alphabetic'; g.fillText(t, marge, marge + Math.round(px * .86)); return c;
+  g.font = f; g.letterSpacing = '0.02px'; g.textBaseline = 'alphabetic'; g.fillText(t, marge, marge + Math.round(px * .86)); return c;
 }
 export function plat(vorm, kleur) { // scherpe letters zonder grijstinten, zoals vroeger
   const g = vorm.getContext('2d'), im = g.getImageData(0, 0, vorm.width, vorm.height), k = hex(kleur);
@@ -143,3 +143,9 @@ export const rug = (w = 72, h = 101) => onthoud(`r${w}`, () => vel(w, h, w > 50 
 export const mini = (s, r) => onthoud(`m${s}-${r}`, () => vel(28, 38, 3, g => { const t = tekst(label(r), r === 10 ? 13 : 16, { verloop: 'd' + s, bol: 1, glans: .3, rand: 0, diep: 0, marge: 0 }); g.drawImage(t, Math.round(14 - t.width / 2), 2); g.drawImage(symbool(s, 14), 7, 20); }));
 export const strafVoor = s => onthoud('sv' + s, () => vel(34, 48, 3, g => g.drawImage(symbool(s, 26), 4, 11)));
 export const strafRug = n => onthoud('sr' + n, () => { const c = doek(34, 48), g = c.getContext('2d'); g.drawImage(rug(34, 48), 0, 0); const t = tekst(String(n), n > 9 ? 17 : 21, { verloop: 'goud', bol: 2, rand: 2, diep: 1, marge: 4 }); g.drawImage(t, Math.round(17 - t.width / 2), Math.round(24 - t.height / 2)); return c; });
+// Speelvilt met langzaam schuivende symbolen
+export function vilt() {
+  const c = doek(192, 192), g = c.getContext('2d'); g.globalAlpha = .34;
+  [[0, 22, 20], [1, 118, 20], [2, 22, 116], [3, 118, 116]].forEach(([s, x, y]) => g.drawImage(symbool(s, 50, { verloop: [[0, '#0a5a36'], [1, '#063a22']], bol: 3, glans: .2 }), x, y));
+  document.documentElement.style.setProperty('--symbolen', `url(${groter(c).toDataURL()})`);
+}

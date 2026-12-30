@@ -13,7 +13,7 @@
 <br>
 
 **De kamelenrace met kaarten, als ouderwetse kermisattractie.**<br>
-Eén laptop, een groep vrienden en genoeg te drinken. Niemand hoeft meer kaarten te leggen.
+Eén laptop of telefoon, een groep vrienden en genoeg te drinken. Niemand hoeft meer kaarten te leggen.
 
 </div>
 
@@ -24,7 +24,7 @@ Eén laptop, een groep vrienden en genoeg te drinken. Niemand hoeft meer kaarten
 ## Spelregels
 
 1. **Zet in.** Typ per speler een naam, kies een kameel en vul in hoeveel slokken er op het spel staan.
-2. **Draai kaarten om.** Klik op de knop of druk op de spatiebalk. De kameel met dat symbool galoppeert een vak vooruit.
+2. **Draai kaarten om.** Klik of tik op de knop, of druk op de spatiebalk. De kameel met dat symbool galoppeert een vak vooruit.
 3. **Pas op voor strafkaarten.** Is iedereen een vak voorbij, dan draait daar een kaart om en gaat die kameel een vak terug.
 4. **Wie wint?** De eerste kameel over de finish. Verliezers drinken hun inzet, winnaars delen het dubbele uit.
 
@@ -47,10 +47,16 @@ Heeft een kameel nog maar één vak te gaan, dan klinkt er tromgeroffel. De laat
 
 Vetgedrukt is de standaard. Tijdens het spel open je met <kbd>Esc</kbd> het menu, waarmee je de race kunt stoppen of opnieuw kunt starten. Met <kbd>spatie</kbd> draai je de volgende kaart.
 
+## Ook op je telefoon
+
+Open dezelfde link op je telefoon. Rechtop krijg je een eigen indeling, op zijn kant zie je dezelfde baan als op de laptop. Op een breed scherm wordt de baan vanzelf breder.
+
+<img src="docs/telefoon.png" alt="Startpagina, race en uitslag op een telefoon" width="100%">
+
 ## Goed om te weten
 
 - Er passen 24 spelers op het bord.
-- Namen en inzetten blijven in de browser op de laptop en worden nergens naartoe gestuurd.
+- Namen en inzetten blijven in je eigen browser en worden nergens naartoe gestuurd.
 - Per ongeluk ververst? De race gaat verder waar je was.
 
 <details>
