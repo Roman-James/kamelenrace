@@ -119,7 +119,7 @@ function toonKaart(c, stil) {
   const o = $('open'); o.textContent = ''; o.className = stil ? 'stil' : ''; if (!c) return; o.style.setProperty('--deel', .62 * tempo() + 's');
   const d = el('div', 'draai'), v = groter(pix.kaart(c.s, c.r)), a = groter(pix.rug()); a.className = 'rug'; d.append(v, a); o.append(d); o.setAttribute('aria-label', `${KLEUREN[c.s]} ${pix.RANG[c.r] || c.r}`);
 }
-function vorige(rij) { $('vorige').replaceChildren(...rij.slice(-10).reverse().map(c => groter(pix.mini(c.s, c.r)))); }
+function vorige(rij, reeks = 0) { $('vorige').replaceChildren(...rij.slice(-10).reverse().map((c, i) => { const m = groter(pix.mini(c.s, c.r)); if (i < reeks) m.className = 'reeks'; return m; })); }
 const over = n => { const d = pix.doek(40, 26), g = d.getContext('2d'); g.drawImage(pix.relief(pix.vormPad(40, 26, 3), { verloop: 'goud', bol: 2, rand: 0, diep: 0 }), 0, 0); g.drawImage(pix.relief(pix.vormPad(40, 26, 2, 3), { verloop: 1, bol: 1, rand: 0, diep: 0 }), 0, 0); const t = tekst(String(n), 17, { verloop: 'wit', bol: 2, rand: 1, diep: 1, marge: 3 }); g.drawImage(t, Math.round(20 - t.width / 2), Math.round(13 - t.height / 2)); $('over').replaceChildren(groter(d)); };
 const LH = 20; let krant = null, laatst = '';
 function zeg(t) {
@@ -129,20 +129,30 @@ function zeg(t) {
   $('ticker').replaceChildren(s, krant);
 }
 function roep(t) { const h = el('div'); schrijf(h, t, 78, { bol: 7, rand: 4, diep: 6, marge: 12 }); $('roep').replaceChildren(h); }
+// hoe langer de reeks, hoe groter de letters
+function roepCombo(s, n) { const h = el('div', 'combo' + (n > 2 ? ' heet' : '')); schrijf(h, `Combo ${n}x!`, Math.min(staand ? 78 : 88, 44 + n * 10), { verloop: s, bol: 7, rand: 4, diep: 6, marge: 14, randKleur: n > 2 ? '#fff0a0' : '#2a0510', zijKleur: n > 2 ? '#e05a00' : '#1a0408' }); $('roep').replaceChildren(h); $('open').classList.add('reeks'); }
 function stand(s, v, e = document.querySelector(`.k${s} h3 em`)) { if (e) schrijf(e, plek(v), 16, { font: 'VT323', plat: '#ffffff' }); }
 
 // ---- race
-let bezig = false, straks = false, toonPos = null, autoT = 0, ronde = 0;
+let bezig = false, straks = false, toonPos = null, autoT = 0, ronde = 0, deelKlaar = null;
 const dicht = () => $('scherm').hidden;
-function stopRace() { ronde++; beeld.toonDieren([]); $('stapel').classList.remove('tril'); bezig = straks = false; toonPos = null; clearTimeout(autoT); $('roep').textContent = ''; }
+function stopRace() { ronde++; deelKlaar = null; beeld.stopDelen(); $('paneel').classList.remove('deelt'); beeld.toonDieren([]); $('stapel').classList.remove('tril'); bezig = straks = false; toonPos = null; clearTimeout(autoT); $('roep').textContent = ''; }
 function toonRace() { stopRace(); const r = st.race; beeld.zetRace(r); over(r.stapel.length); toonKaart(r.weg.at(-1), true); vorige(r.weg.slice(0, -1)); }
 function startRace() {
   if (!st.spelers.length) return;
-  st.race = nieuweRace(st.opties); toonRace(); fase('race'); speel.start(); zeg('Klaar voor de start!'); $('volgende').focus({ focusVisible: false }); planAuto(1600);
+  st.race = nieuweRace(st.opties); toonRace(); fase('race'); $('volgende').focus({ focusVisible: false }); delen();
+}
+// Het begin: 52 kaarten schudden, azen naar de kamelen, strafkaarten aan het touw en de rest op de stapel. Klikken slaat het over.
+async function delen() {
+  const r = st.race, mijn = ronde, vak = $('stapel').getBoundingClientRect(), kr = $('kraam').getBoundingClientRect(), s = kr.width / W; bezig = true; $('paneel').classList.add('deelt'); zeg('De kaarten worden geschud...');
+  const duur = beeld.schudden([...r.stapel, ...r.straf], { x: (vak.left + vak.width / 2 - kr.left) / s, y: (vak.top + vak.height / 2 - kr.top) / s }, tempo(), speel);
+  await Promise.race([wacht(duur), new Promise(f => { deelKlaar = f; })]); if (mijn !== ronde) return;
+  deelKlaar = null; beeld.stopDelen(); $('paneel').classList.remove('deelt'); bezig = false; speel.start(); zeg('Klaar voor de start!'); planAuto(1600);
 }
 function planAuto(ms = 550) { clearTimeout(autoT); if (st.opties.auto && st.fase === 'race' && dicht()) autoT = setTimeout(volgende, ms * tempo()); }
 async function volgende() {
   if (st.fase !== 'race' || !dicht()) return;
+  if (deelKlaar) { deelKlaar(); return; }
   if (bezig) { straks = true; return; }
   clearTimeout(autoT); bezig = true; straks = false;
   const r = st.race, mijn = ronde, oud = r.pos.slice(); let gespeeld = r.weg.slice(); const bijna = r.pos.filter(v => v === r.vakken - 1).length, stappen = draai(r); bewaar(); toonPos = oud;
@@ -152,15 +162,16 @@ async function volgende() {
     const naam = e.s !== undefined ? KLEUREN[e.s] : '';
     if (e.t === 'schud') { zeg('Stapel op, opnieuw schudden!'); speel.schud(); gespeeld = []; toonKaart(null); vorige([]); await wacht(900); }
     if (e.t === 'kaart' && bijna) { zeg(bijna > 1 ? 'Nek aan nek!' : 'Nog één vak!'); $('stapel').classList.add('tril'); speel.trommel((bijna > 1 ? 1.3 : .8) * tempo()); await wacht(bijna > 1 ? 1350 : 850); $('stapel').classList.remove('tril'); if (weg()) return; }
-    if (e.t === 'kaart') { vorige(gespeeld); toonKaart(e.kaart); over(r.stapel.length); speel.kaart(); await wacht(430); }
+    if (e.t === 'kaart') { vorige(gespeeld, r.reeks.n - 1); toonKaart(e.kaart); over(r.stapel.length); speel.kaart(); await wacht(430); }
+    if (e.t === 'vooruit' && e.combo > 1) { roepCombo(e.s, e.combo); speel.combo(e.combo); }
     if (e.t === 'vooruit' && e.naar >= r.vakken) {
-      zeg(`${naam} gaat voor de finish...`); beeld.finale(e.s, 2900 * tempo()); speel.hart(2.7 * tempo()); await wacht(2900);
+      zeg(`${naam} gaat voor de finish...`); beeld.finale(e.s, 2900 * tempo(), e.combo); speel.hart(2.7 * tempo()); await wacht(2900);
     } else if (e.t === 'vooruit') {
-      zeg(`${naam} naar vak ${e.naar}!`); toonPos[e.s] = e.naar; stand(e.s, e.naar);
-      beeld.loop(e.s, e.naar, 800 * tempo()); speel.galop(.75 * tempo()); await wacht(820);
+      zeg(e.combo > 1 ? `${naam} ${e.combo}x achter elkaar!` : `${naam} naar vak ${e.naar}!`); toonPos[e.s] = e.naar; stand(e.s, e.naar);
+      beeld.loop(e.s, e.naar, 800 * tempo(), e.combo); speel.galop(.75 * tempo()); await wacht(e.combo > 1 ? 1050 : 820);
     }
-    if (e.t === 'straf') { await wacht(150); if (weg()) return; roep('Strafkaart!'); zeg(`Iedereen voorbij vak ${e.vak}`); beeld.draaiStraf(e.vak - 1); speel.straf(); await wacht(1500); }
-    if (e.t === 'terug') { zeg(`${naam} één vak terug!`); toonPos[e.s] = e.naar; stand(e.s, e.naar); beeld.loop(e.s, e.naar, 1000 * tempo()); speel.terug(); await wacht(1050); straks = false; }
+    if (e.t === 'straf') { await wacht(150); if (weg()) return; roep(e.zwaar ? 'Zware straf!' : 'Strafkaart!'); zeg(`Iedereen voorbij vak ${e.vak}`); beeld.draaiStraf(e.vak - 1); speel.straf(); await wacht(1500); }
+    if (e.t === 'terug') { zeg(!e.zwaar ? `${naam} één vak terug!` : e.van === e.naar ? `${naam} staat al achteraan` : `${naam} terug naar de laatste!`); if (e.van === e.naar) { await wacht(1100); if (weg()) return; straks = false; continue; } toonPos[e.s] = e.naar; stand(e.s, e.naar); beeld.loop(e.s, e.naar, 1000 * tempo()); speel.terug(); await wacht(1050); straks = false; }
     if (e.t === 'winst') { beeld.vier(e.s); roep(`${naam} wint!`); zeg(`${naam} wint!`); toonPos[e.s] = r.vakken; stand(e.s, r.vakken); speel.winst(); await wacht(2300); if (weg()) return; beeld.zoom(1); await wacht(500); speel.verlies(); await wacht(2300); if (weg()) return; bezig = false; toonPos = null; toonUitslag(); return; }
     if (weg()) return;
   }
@@ -227,7 +238,7 @@ function uitleg() {
   const stap = (c, t) => { const a = el('div'); a.append(...c); d.append(a, el('p', '', t)); };
   stap([0, 1, 2, 3].map(s => { const c = groter(symbool(s, 26, { marge: 3, rand: 1 })); c.style.marginLeft = '0'; return c; }), 'Kies een kameel en zet een aantal slokken in.');
   stap([groter(pix.rug()), groter(pix.kaart(1, 12))], `Draai kaarten om. De kameel met dat symbool gaat een vak vooruit. Wie het eerst bij vak ${o.vakken} is, wint.`);
-  if (o.straf) stap([groter(pix.strafRug(1), 3), groter(pix.strafVoor(3), 3)], 'Is iedereen een vak voorbij? Dan draait daar een strafkaart om en gaat die kameel een vak terug.');
+  if (o.straf) stap([groter(pix.strafRug(1), 3), groter(pix.strafVoor(3), 3)], 'Is iedereen een vak voorbij? Dan draait daar een strafkaart om en gaat die kameel een vak terug. Bij vak 3, 6 en 9 gaat hij helemaal terug naar de laatste kameel.');
   stap([groter(symbool(1, 30, { verloop: 'goud', marge: 3, rand: 1 }))], `Verliezers drinken hun inzet. Winnaars delen ${o.maal === 1 ? 'hun inzet' : `${o.maal}x hun inzet`} uit.`);
   $('dinhoud').append(d); lijstje([['Klaar', 1, terug]]);
 }
@@ -249,6 +260,7 @@ function letters() {
 
 // ---- opstarten zodra beelden en letters er zijn
 Promise.all([beeld.klaar, document.fonts.load('16px Chango'), document.fonts.load('16px VT323')]).then(() => {
+  setTimeout(() => { for (let s = 0; s < 4; s++) for (let r = 2; r < 15; r++) setTimeout(() => pix.kaart(s, r), (s * 13 + r) * 25); }, 600); // alvast tekenen voor het schudden
   $('kraam').hidden = false; const f0 = st.fase; st.fase = 'race'; schaal(); st.fase = f0; pix.vilt();
   klaar = true; letters();
   $('rug').replaceChildren(groter(pix.rug()));

@@ -25,10 +25,16 @@ Eén laptop of telefoon, een groep vrienden en genoeg te drinken. Niemand hoeft 
 
 1. **Zet in.** Typ per speler een naam, kies een kameel en vul in hoeveel slokken er op het spel staan.
 2. **Draai kaarten om.** Klik of tik op de knop, of druk op de spatiebalk. De kameel met dat symbool galoppeert een vak vooruit.
-3. **Pas op voor strafkaarten.** Is iedereen een vak voorbij, dan draait daar een kaart om en gaat die kameel een vak terug.
+3. **Pas op voor strafkaarten.** Is iedereen een vak voorbij, dan draait daar een kaart om en gaat die kameel een vak terug. Bij vak 3, 6 en 9 gaat hij helemaal terug naar de laatste kameel.
 4. **Wie wint?** De eerste kameel over de finish. Verliezers drinken hun inzet, winnaars delen het dubbele uit.
 
 Heeft een kameel nog maar één vak te gaan, dan klinkt er tromgeroffel. De laatste sprong zie je in slowmotion.
+
+| Eerst schudden en delen | Combo |
+| :---: | :---: |
+| <img src="docs/schudden.png" alt="Alle 52 kaarten in een waaier"> | <img src="docs/combo.png" alt="Vier harten achter elkaar"> |
+
+De azen worden de kamelen, de strafkaarten vliegen naar het touw en de rest gaat op de stapel. Komt hetzelfde symbool meerdere keren achter elkaar, dan zie je een combo die steeds feller wordt.
 
 | Inzetten | Uitslag |
 | :---: | :---: |

@@ -154,3 +154,15 @@ body:not(.fase-inzet) #start,body:not(.fase-inzet) .x{display:none}
 .staand .optie{grid-template-columns:1fr;gap:4px;margin-bottom:20px}
 .staand .uitleg{width:auto;grid-template-columns:210px 1fr}.staand .uitleg div:first-child{flex-wrap:wrap}
 body{position:fixed;inset:0}
+
+/* schudden, delen en combo's */
+#deel{position:absolute;left:0;top:0;z-index:9;pointer-events:none}#deel[hidden]{display:none}
+.deelt #stapel{visibility:hidden}
+#roep .combo canvas{animation:combo 1.25s both}
+@keyframes combo{0%{transform:scale(.2) rotate(8deg);opacity:0}14%{transform:scale(1.25) rotate(-5deg);opacity:1}24%,75%{transform:scale(1) rotate(-3deg);opacity:1}100%{transform:translateY(-90px) scale(.9) rotate(-3deg);opacity:0}}
+#roep .heet canvas{animation:combo 1.25s both,heet .16s steps(2) infinite}
+@keyframes heet{to{filter:brightness(1.35)}}
+#open.reeks{animation:reeks .28s .45s steps(2) 5 alternate}
+@keyframes reeks{to{box-shadow:0 0 0 6px #ffe070,0 0 0 12px #e05a00}}
+#vorige canvas.reeks{outline:4px solid #ffd23a;outline-offset:-1px;margin:3px 2px}
+#roep .combo{position:absolute;left:0;right:0;top:-165px}.staand #roep .combo{top:0}

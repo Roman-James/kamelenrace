@@ -2,6 +2,7 @@
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16 - .47);
 export const doek = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+import { ZWAAR } from './spel.js';
 const klem = v => v < 0 ? 0 : v > 1 ? 1 : v;
 
 // Kleurverlopen van boven naar beneden: [plek, kleur]
@@ -108,7 +109,7 @@ export const symbool = (s, maat, opt = {}) => onthoud('s' + s + maat + JSON.stri
 });
 
 // ---- speelkaarten, 72x101
-export const RANG = { 11: 'B', 12: 'V', 13: 'H' };
+export const RANG = { 11: 'B', 12: 'V', 13: 'H', 14: 'A' };
 let papier, ruiters; export const zetBeelden = (p, r) => { papier = p; ruiters = r; };
 function vel(w, h, r, maak) {
   const c = doek(w, h), g = c.getContext('2d'); g.drawImage(vormPad(w, h, r), 0, 0); plat(c, '#241008');
@@ -123,7 +124,7 @@ const label = r => RANG[r] || String(r);
 const keerOm = (g, w, h, f) => { f(); g.save(); g.translate(w, h); g.scale(-1, -1); f(); g.restore(); };
 export const kaart = (s, r) => onthoud(`c${s}-${r}`, () => vel(72, 101, 5, g => {
   const hoek = () => { const t = tekst(label(r), r === 10 ? 12 : 15, { verloop: 'd' + s, bol: 1, glans: .3, rand: 0, diep: 0, marge: 0 }); g.drawImage(t, Math.round(9.5 - t.width / 2), r === 10 ? 4 : 2); g.drawImage(symbool(s, 11), 4, 18); };
-  if (r > 10) {
+  if (r === 14) { g.drawImage(symbool(s, 40), 16, 30); keerOm(g, 72, 101, hoek); } else if (r > 10) {
     const b = { 11: ['#ffd890', '#e89040'], 12: ['#ffc0d8', '#c84890'], 13: ['#c8b0ff', '#5a38b8'] }[r];
     g.drawImage(relief(vormPad(44, 85, 0), { verloop: 'goud', bol: 2, rand: 0, diep: 0 }), 14, 8);
     g.drawImage(relief(vormPad(38, 79, 0), { verloop: [[0, b[0]], [.5, b[1]], [1, b[0]]], bol: 1, rand: 0, diep: 0, glans: 0 }), 17, 11);
@@ -142,7 +143,7 @@ export const rug = (w = 72, h = 101) => onthoud(`r${w}`, () => vel(w, h, w > 50 
 }));
 export const mini = (s, r) => onthoud(`m${s}-${r}`, () => vel(28, 38, 3, g => { const t = tekst(label(r), r === 10 ? 13 : 16, { verloop: 'd' + s, bol: 1, glans: .3, rand: 0, diep: 0, marge: 0 }); g.drawImage(t, Math.round(14 - t.width / 2), 2); g.drawImage(symbool(s, 14), 7, 20); }));
 export const strafVoor = s => onthoud('sv' + s, () => vel(34, 48, 3, g => g.drawImage(symbool(s, 26), 4, 11)));
-export const strafRug = n => onthoud('sr' + n, () => { const c = doek(34, 48), g = c.getContext('2d'); g.drawImage(rug(34, 48), 0, 0); const t = tekst(String(n), n > 9 ? 17 : 21, { verloop: 'goud', bol: 2, rand: 2, diep: 1, marge: 4 }); g.drawImage(t, Math.round(17 - t.width / 2), Math.round(24 - t.height / 2)); return c; });
+export const strafRug = n => onthoud('sr' + n, () => { const c = doek(34, 48), g = c.getContext('2d'); g.drawImage(rug(34, 48), 0, 0); if (ZWAAR.includes(n)) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(16,0,24,.72)'; g.fillRect(3, 3, 28, 42); g.globalCompositeOperation = 'source-over'; for (const [kl, d] of [['#3a0408', 1], ['#ff6a30', 0]]) { g.fillStyle = kl; for (const x of [10, 16, 22]) for (let i = 0; i < 4; i++) { g.fillRect(x + i - 2 + d, 38 - i + d, 2, 1); g.fillRect(x + i - 2 + d, 38 + i + d, 2, 1); } } } const t = tekst(String(n), n > 9 ? 17 : 21, { verloop: ZWAAR.includes(n) ? 'wit' : 'goud', bol: 2, rand: 2, diep: 1, marge: 4 }); g.drawImage(t, Math.round(17 - t.width / 2), Math.round(24 - t.height / 2)); return c; });
 // Speelvilt met langzaam schuivende symbolen
 export function vilt() {
   const c = doek(192, 192), g = c.getContext('2d'); g.globalAlpha = .34;
